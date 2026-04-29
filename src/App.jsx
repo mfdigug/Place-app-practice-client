@@ -5,9 +5,41 @@ export default function App() {
   const [suggestions, setSuggestions] = useState([]);
   const [location, setLocation] = useState(null);
   const [places, setPlaces] = useState([]);
+  const [selectedPlace, setSelectedPlace] = useState(null);
 
   const timeoutRef = useRef(null);
   const sessionTokenRef = useRef(crypto.randomUUID());
+
+
+  // formatted restaurant data 
+  // const formatPlace = (p) => {
+  //   return {
+  //     name: p.displayName?.text,
+  //     location: p.formattedAddress,
+  //     price: p.priceLevel,
+  //     cuisine: p.types,
+  //   };
+  // };
+
+  const cleanCuisine = (types = []) =>
+    types
+      .filter(t => t.endsWith("_restaurant"))
+      .map(t => t.replace("_restaurant", "").replaceAll("_", " "));
+
+  const normalizePrice = (p) => {
+      if (!p) return "N/A";
+      if (typeof p === "number") return ["Free", "$", "$$", "$$$", "$$$$"][p];
+
+      const map = {
+        PRICE_LEVEL_FREE: "Free",
+        PRICE_LEVEL_INEXPENSIVE: "$",
+        PRICE_LEVEL_MODERATE: "$$",
+        PRICE_LEVEL_EXPENSIVE: "$$$",
+        PRICE_LEVEL_VERY_EXPENSIVE: "$$$$",
+      };
+
+      return map[p] || "N/A";
+  };
 
   // Get User Location
 
@@ -76,14 +108,26 @@ export default function App() {
   };
 
   // handle suggestion click
-  const handleSelect = (suggestion) => {
-    setInput(suggestion.description);
-    setSuggestions([]);
+  const handleSelect = async (suggestion) => {
+  setInput(suggestion.description);
+  setSuggestions([]);
 
+  try {
+    const res = await fetch(
+      `http://127.0.0.1:5000/place/${suggestion.place_id}`
+    );
+    const data = await res.json();
+    // console.log("FULL PLACE DETAILS:", data);
+    setSelectedPlace(data);
     if (location) {
       fetchPlaces(location.lat, location.lng);
     }
-  };
+  } catch (err) {
+    console.error("details error:", err);
+  }
+};
+
+console.log("priceLevel:", selectedPlace?.priceLevel);
 
   return (
     <div style={{ padding: 20, fontFamily: "Arial"}}>
@@ -94,8 +138,6 @@ export default function App() {
           : "Detecting location..."}
       </p>
       
-
-
       <input
         value={input || ""}
         placeholder="Search for cafés, restaurants"
@@ -130,7 +172,35 @@ export default function App() {
       </div>
       )}
 
-      <div style={{marginTop: 30}}>
+      {selectedPlace && (
+        <div style={{
+          border: "1px solid #ddd",
+          padding: 15,
+          marginTop: 20,
+          width: 400,
+          borderRadius: 8
+        }}>
+          <h2 style={{ margin: 0 }}>{selectedPlace?.displayName?.text}</h2>
+
+          <p style={{ margin: "6px 0", color: "#555" }}>
+            📍 {selectedPlace?.formattedAddress}
+          </p>
+
+          <p style={{ margin: "6px 0" }}>
+            💰 {selectedPlace?.priceLevel
+                ? normalizePrice(selectedPlace.priceLevel)
+                : "N/A"}
+          </p>
+
+          <p style={{ margin: "6px 0" }}>
+            🍽 {selectedPlace?.types?.length
+              ? cleanCuisine(selectedPlace.types).join(", ")
+              : "Cuisine not available"}
+          </p>
+        </div>
+      )}
+
+      {/* <div style={{marginTop: 30}}>
         <h2>Nearby Places</h2>
         {places.length === 0 ? (
           <p>No places loaded yet</p>
@@ -149,7 +219,7 @@ export default function App() {
             </div>
           ))
         )}
-      </div>
+      </div> */}
    </div>
   )
 }
