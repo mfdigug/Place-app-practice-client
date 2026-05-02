@@ -41,8 +41,13 @@ export default function App() {
       return map[p] || "N/A";
   };
 
-  // Get User Location
+  // Google photo URL builder
+  const getPhotoURL = (photoName) => {
+    if (!photoName) return null;
+    return `http://127.0.0.1:5000/photo/${photoName}`;
+  };
 
+  // Get User Location
   useEffect(() => {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -117,8 +122,11 @@ export default function App() {
       `http://127.0.0.1:5000/place/${suggestion.place_id}`
     );
     const data = await res.json();
-    // console.log("FULL PLACE DETAILS:", data);
+    
+    console.log("FULL PLACE DETAILS:", data);
+    
     setSelectedPlace(data);
+    
     if (location) {
       fetchPlaces(location.lat, location.lng);
     }
@@ -126,8 +134,6 @@ export default function App() {
     console.error("details error:", err);
   }
 };
-
-console.log("priceLevel:", selectedPlace?.priceLevel);
 
   return (
     <div style={{ padding: 20, fontFamily: "Arial"}}>
@@ -137,7 +143,8 @@ console.log("priceLevel:", selectedPlace?.priceLevel);
           ? "Using your location"
           : "Detecting location..."}
       </p>
-      
+
+      {/*Search input*/}
       <input
         value={input || ""}
         placeholder="Search for cafés, restaurants"
@@ -149,6 +156,7 @@ console.log("priceLevel:", selectedPlace?.priceLevel);
         }}
       />
 
+      {/*Autocomplete Dropdown menu*/}
       {suggestions.length > 0 && (
         <div
         style={{
@@ -172,6 +180,8 @@ console.log("priceLevel:", selectedPlace?.priceLevel);
       </div>
       )}
 
+      {/*Place Card*/}
+
       {selectedPlace && (
         <div style={{
           border: "1px solid #ddd",
@@ -180,23 +190,71 @@ console.log("priceLevel:", selectedPlace?.priceLevel);
           width: 400,
           borderRadius: 8
         }}>
-          <h2 style={{ margin: 0 }}>{selectedPlace?.displayName?.text}</h2>
 
+          
+          {/*Photo*/}
+          {selectedPlace.photos?.length > 0 &&(
+            <div style={{ marginTop: 10}}>
+              <img
+                src={getPhotoURL(selectedPlace.photos[0].name)}
+                alt="restaurant"
+                style={{
+                  width: "100%",
+                  borderRadius: 8,
+                  objectFit: "cover"
+                }} 
+              />
+              </div>
+            )}
+
+          {/*Title and Website Link*/}
+          <h2 style={{ margin: 0 }}>
+            {selectedPlace?.displayName?.text}
+          </h2>
+
+          {selectedPlace.website && (
+            <a
+              href={selectedPlace.website}
+              target="_blank"
+              rel="noreferrer"
+              style={{ fontSize: 12, color: "blue" }}
+            >
+              Visit website
+            </a>
+          )}
+
+          {/*Address*/}
           <p style={{ margin: "6px 0", color: "#555" }}>
             📍 {selectedPlace?.formattedAddress}
           </p>
 
+          {/*Price*/}
           <p style={{ margin: "6px 0" }}>
-            💰 {selectedPlace?.priceLevel
+            💰 {" "}
+            {selectedPlace?.priceLevel
                 ? normalizePrice(selectedPlace.priceLevel)
                 : "N/A"}
           </p>
 
           <p style={{ margin: "6px 0" }}>
-            🍽 {selectedPlace?.types?.length
+            🍽 {" "}
+            {selectedPlace?.types?.length
               ? cleanCuisine(selectedPlace.types).join(", ")
               : "Cuisine not available"}
           </p>
+
+            {/*Maps link*/}
+            {selectedPlace.mapsLink && (
+              <a
+                href={selectedPlace.mapsLink}
+                target="_blank"
+                rel="noreferrer"
+                style={{ display: "block", marginTop: 8, fontSize: 12 }}
+              >
+                Open in Google Maps
+              </a>
+            )}
+
         </div>
       )}
 
@@ -220,6 +278,7 @@ console.log("priceLevel:", selectedPlace?.priceLevel);
           ))
         )}
       </div> */}
+
    </div>
   )
 }
